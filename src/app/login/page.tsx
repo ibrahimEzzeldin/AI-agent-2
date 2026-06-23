@@ -1,14 +1,21 @@
 
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { signInWithEmailAndPassword } from 'firebase/auth';
+import { auth } from '@/lib/firebase';
+import { createSession, devLogin } from './actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
+import { Loader2 } from 'lucide-react';
+
+const allowDevLogin = process.env.NODE_ENV !== 'production';
 
 const BotLogo = () => (
     <svg
@@ -72,17 +79,53 @@ const LargeBotLogo = () => (
 
 export default function LoginPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { toast } = useToast();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  const handleLogin = (e: React.FormEvent) => {
+  const redirectTo = searchParams.get('redirect') || '/';
+
+  const finishLogin = () => {
+    toast({ title: 'Login Successful', description: 'Redirecting to the dashboard...' });
+    router.replace(redirectTo);
+    router.refresh();
+  };
+
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    // TODO: Implement actual login logic
-    toast({
-        title: 'Login Successful',
-        description: 'Redirecting to the dashboard...',
-    });
-    router.push('/');
-  }
+    setLoading(true);
+    try {
+      const cred = await signInWithEmailAndPassword(auth, email, password);
+      const idToken = await cred.user.getIdToken();
+      const res = await createSession(idToken);
+      if (!res.ok) throw new Error(res.error || 'Could not create session.');
+      finishLogin();
+    } catch (err: any) {
+      const code = err?.code as string | undefined;
+      const message =
+        code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found'
+          ? 'Invalid email or password.'
+          : err?.message || 'Login failed. Please try again.';
+      toast({ variant: 'destructive', title: 'Login Failed', description: message });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDevLogin = async () => {
+    setLoading(true);
+    try {
+      const res = await devLogin(email || 'dev@local');
+      if (!res.ok) throw new Error(res.error || 'Dev login failed.');
+      finishLogin();
+    } catch (err: any) {
+      toast({ variant: 'destructive', title: 'Dev Login Failed', description: err?.message });
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <div className="auth-container">
@@ -114,20 +157,46 @@ export default function LoginPage() {
             <form onSubmit={handleLogin} className="grid gap-4">
               <div className="grid gap-2">
                 <Label htmlFor="email">Username or Email</Label>
-                <Input id="email" type="email" required />
+                <Input
+                  id="email"
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  disabled={loading}
+                />
               </div>
               <div className="grid gap-2">
                  <Label htmlFor="password">Password</Label>
-                <Input id="password" type="password" required />
+                <Input
+                  id="password"
+                  type="password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  disabled={loading}
+                />
               </div>
                <div className="flex items-center text-sm">
                 <Link href="/reset-password" passHref className="ml-auto text-primary hover:underline">
                   Forgot Password?
                 </Link>
               </div>
-              <Button type="submit" className="w-full bg-primary text-primary-foreground hover:bg-primary/90">
+              <Button type="submit" disabled={loading} className="w-full bg-primary text-primary-foreground hover:bg-primary/90">
+                {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Login
               </Button>
+              {allowDevLogin && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={loading}
+                  onClick={handleDevLogin}
+                  className="w-full"
+                >
+                  Dev sign-in (no Firebase)
+                </Button>
+              )}
             </form>
           </CardContent>
         </Card>

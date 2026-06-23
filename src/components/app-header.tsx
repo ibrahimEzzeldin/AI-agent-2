@@ -9,6 +9,9 @@ import { Button } from "./ui/button"
 import { cn } from "@/lib/utils"
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
+import { logout } from "@/app/login/actions";
+import { signOut } from "firebase/auth";
+import { auth } from "@/lib/firebase";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,9 +36,14 @@ export function AppHeader() {
     return pathname.startsWith(path);
   };
   
-  const handleLogout = () => {
-      // TODO: Implement actual logout
-      router.push('/login');
+  const handleLogout = async () => {
+      try {
+        await signOut(auth);
+      } catch {
+        // ignore client sign-out errors; the server session is the source of truth
+      }
+      // Clears the httpOnly session cookie and redirects to /login.
+      await logout();
   }
 
   return (
