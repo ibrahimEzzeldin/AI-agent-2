@@ -6,7 +6,7 @@ To get started, take a look at src/app/page.tsx.
 
 ## Connecting Backend Services
 
-This application requires two environment variables to be set for full functionality: `SERVICE_ACCOUNT_KEY` for Firebase backend operations and `RESEND_API_KEY` for sending emails.
+This application uses `SERVICE_ACCOUNT_KEY` for Firebase backend operations and a **Gmail account** (`GMAIL_USER` + `GMAIL_APP_PASSWORD`) for sending password-reset and credential emails. The app also supports **Google SSO** sign-in. All keys are optional in local development — the app falls back to mock data and simulated email when they are absent.
 
 ### `SERVICE_ACCOUNT_KEY` (For Firebase)
 
@@ -17,12 +17,19 @@ This key allows the application's backend to securely communicate with your Fire
 3.  **Generate New Private Key**: Click the **Generate new private key** button, then confirm by clicking **Generate key**. A JSON file will be downloaded.
 4.  **Copy and Paste**: Open the downloaded file, copy the entire JSON content, and paste it as the value for `SERVICE_ACCOUNT_KEY` in your `.env` file. The entire JSON object must be on a single line.
 
-### `RESEND_API_KEY` (For Emails)
+### Gmail (For Emails)
 
-This key allows the application to send transactional emails (like agent invitations) using the Resend service.
+Emails (password resets, agent welcome/credential invitations) are sent through a Gmail account via SMTP.
 
-1.  **Sign up at Resend**: Create a free account at [resend.com](https://resend.com).
-2.  **Create an API Key**: Go to the "API Keys" section in your Resend dashboard and create a new key.
-3.  **Copy and Paste**: Copy the generated API key and paste it as the value for `RESEND_API_KEY` in your `.env` file.
+1.  **Enable 2-Step Verification** on the Google account you want to send from.
+2.  **Create an App Password**: Go to [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords), generate a 16-character app password.
+3.  **Set env vars** in `.env`:
+    - `GMAIL_USER` — the sending Gmail address (e.g. `you@gmail.com`)
+    - `GMAIL_APP_PASSWORD` — the 16-char app password (no spaces)
+    - `GMAIL_FROM_NAME` — optional display name (default `Alef Agent AI`)
+
+### Google SSO
+
+To enable "Sign in with Google", open the Firebase Console → **Authentication → Sign-in method**, and enable the **Google** provider. Add your dev/prod domains to the authorized domains list.
 
 Once these keys are in place, restart your development server to load the new environment variables.

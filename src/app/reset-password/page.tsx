@@ -8,8 +8,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
-import Image from 'next/image';
-import { ArrowLeft } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowLeft, Loader2 } from 'lucide-react';
+import { sendPasswordResetEmail } from 'firebase/auth';
+import { auth } from '@/lib/firebase';
+import { requestPasswordReset } from '@/app/login/actions';
 
 const LargeBotLogo = () => (
     <svg
@@ -43,15 +46,32 @@ const LargeBotLogo = () => (
 export default function ResetPasswordPage() {
     const { toast } = useToast();
     const router = useRouter();
+    const [email, setEmail] = useState('');
+    const [loading, setLoading] = useState(false);
 
-    const handleReset = (e: React.FormEvent) => {
+    const handleReset = async (e: React.FormEvent) => {
         e.preventDefault();
-        // TODO: Implement password reset logic
-        toast({
-            title: 'Password Reset Email Sent',
-            description: 'Please check your inbox for instructions.',
-        });
-        router.push('/login');
+        setLoading(true);
+        try {
+            const res = await requestPasswordReset(email);
+            // When Admin isn't configured, send via Firebase's own client flow.
+            if (res.fallbackToClient) {
+                try {
+                    await sendPasswordResetEmail(auth, email);
+                } catch {
+                    // ignore (don't reveal whether the account exists)
+                }
+            }
+            toast({
+                title: 'Password Reset Email Sent',
+                description: 'If an account exists for that email, you\'ll receive reset instructions shortly.',
+            });
+            router.push('/login');
+        } catch (err: any) {
+            toast({ variant: 'destructive', title: 'Something went wrong', description: err?.message });
+        } finally {
+            setLoading(false);
+        }
     }
 
   return (
@@ -71,9 +91,10 @@ export default function ResetPasswordPage() {
                 <form onSubmit={handleReset} className="grid gap-6">
                     <div className="grid gap-2">
                     <Label htmlFor="email">Email Address</Label>
-                    <Input id="email" type="email" placeholder="Enter email" required />
+                    <Input id="email" type="email" placeholder="Enter email" required value={email} onChange={(e) => setEmail(e.target.value)} disabled={loading} />
                     </div>
-                    <Button type="submit" className="w-full bg-primary text-primary-foreground hover:bg-primary/90">
+                    <Button type="submit" disabled={loading} className="w-full bg-primary text-primary-foreground hover:bg-primary/90">
+                        {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                         Send Recovery Link
                     </Button>
                 </form>

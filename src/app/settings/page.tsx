@@ -412,7 +412,7 @@ For Students:
         console.error("Failed to add agent or send email:", error);
         toast({ 
             title: "Operation Failed", 
-            description: `Could not add agent or send invitation. ${error.message}. Ensure your RESEND_API_KEY is configured in the .env file.`, 
+            description: `Could not add agent or send invitation. ${error.message}. Ensure GMAIL_USER and GMAIL_APP_PASSWORD are configured in the .env file.`,
             variant: "destructive" 
         });
     } finally {
@@ -435,7 +435,7 @@ For Students:
           )
       });
     } catch (error: any) {
-        toast({ title: "Failed to Send Email", description: `${error.message}. Ensure your RESEND_API_KEY is set.`, variant: "destructive" });
+        toast({ title: "Failed to Send Email", description: `${error.message}. Ensure GMAIL_USER and GMAIL_APP_PASSWORD are set.`, variant: "destructive" });
     }
   }
 

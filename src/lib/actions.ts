@@ -308,12 +308,8 @@ export async function sendWelcomeEmail(agent: User): Promise<void> {
   const subject = 'Welcome to Agent Assist AI!';
   const isFirebaseReady = ensureFirebaseInitialized();
 
-  if (!process.env.RESEND_API_KEY) {
-    console.error("sendWelcomeEmail: RESEND_API_KEY is not configured. Email cannot be sent.");
-    sentEmails.unshift({ id: uuidv4(), timestamp: getCurrentTimestamp(), to: agent.email, subject, status: 'Failed' });
-    throw new Error('Email sending is not configured on the server. Please set the RESEND_API_KEY.');
-  }
-
+  // Email is sent via Gmail (see src/ai/flows/send-email.ts). When Gmail creds
+  // are absent the flow simulates delivery, so we no longer hard-fail here.
   const loginLink = await buildLoginLink(agent.email);
   const body = `<div><h1>Welcome, ${agent.name}!</h1><p>Your agent account has been created.</p><p>Please click the link below to sign in:</p><a href="${loginLink}">Log In to Agent Assist</a></div>`;
   
